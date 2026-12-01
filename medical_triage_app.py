@@ -1,126 +1,62 @@
-import streamlit as st
+"""Synthetic-data demonstration of a simple vital-sign classification workflow.
+
+Not suitable for clinical use, diagnosis, or patient triage.
+"""
 import numpy as np
 import pandas as pd
-
+import streamlit as st
+from sklearn.ensemble import RandomForestClassifier
 from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import LabelEncoder
-from sklearn.ensemble import RandomForestClassifier, RandomForestRegressor
+from sklearn.metrics import classification_report
 
-# -----------------------------
-# PAGE CONFIG
-# -----------------------------
-st.set_page_config(
-    page_title="Smart Medical Triage System",
-    layout="centered"
-)
+st.set_page_config(page_title='Synthetic Vital-Sign ML Demo', layout='centered')
+st.title('🧪 Synthetic Vital-Sign Classification Demo')
+st.error('EDUCATIONAL ONLY — this app uses randomly generated synthetic data and arbitrary teaching labels. It is not clinically validated and must never be used to assess, prioritize, or make decisions about a real patient.')
+st.caption('The model learns a deliberately simplified label rule based on generated oxygen and heart-rate values. The score is not a medical urgency score.')
 
-st.title("🚑 Smart Medical Triage & Risk Prioritization System")
-st.write("AI-assisted decision support (No diagnosis)")
+@st.cache_resource
+def train_demo():
+    rng = np.random.default_rng(42)
+    frame = pd.DataFrame({
+        'Age': rng.integers(1, 90, 600),
+        'Heart_Rate': rng.integers(50, 150, 600),
+        'BP_Systolic': rng.integers(90, 180, 600),
+        'Temperature_F': rng.uniform(96, 104, 600),
+        'Oxygen_Level': rng.integers(80, 100, 600),
+        'Chest_Pain': rng.integers(0, 2, 600),
+        'Shortness_Breath': rng.integers(0, 2, 600),
+        'Diabetes': rng.integers(0, 2, 600),
+        'Hypertension': rng.integers(0, 2, 600),
+    })
+    conditions = [(frame.Oxygen_Level < 88) | (frame.Heart_Rate > 120), frame.Oxygen_Level.between(88, 92)]
+    frame['Synthetic_Label'] = np.select(conditions, ['High', 'Medium'], default='Low')
+    features = frame.drop(columns='Synthetic_Label')
+    encoder = LabelEncoder()
+    labels = encoder.fit_transform(frame['Synthetic_Label'])
+    X_train, X_test, y_train, y_test = train_test_split(features, labels, test_size=0.2, random_state=42, stratify=labels)
+    model = RandomForestClassifier(n_estimators=150, random_state=42, class_weight='balanced')
+    model.fit(X_train, y_train)
+    score = model.score(X_test, y_test)
+    return model, encoder, list(features.columns), score
 
-# -----------------------------
-# DATASET CREATION
-# -----------------------------
-np.random.seed(42)
-
-data = {
-    "Age": np.random.randint(1, 90, 300),
-    "Heart_Rate": np.random.randint(50, 150, 300),
-    "BP_Systolic": np.random.randint(90, 180, 300),
-    "Temperature": np.random.uniform(96, 104, 300),
-    "Oxygen_Level": np.random.randint(80, 100, 300),
-    "Chest_Pain": np.random.randint(0, 2, 300),
-    "Shortness_Breath": np.random.randint(0, 2, 300),
-    "Diabetes": np.random.randint(0, 2, 300),
-    "Hypertension": np.random.randint(0, 2, 300),
-}
-
-df = pd.DataFrame(data)
-
-# -----------------------------
-# TARGET CREATION
-# -----------------------------
-conditions = [
-    (df["Oxygen_Level"] < 88) | (df["Heart_Rate"] > 120),
-    (df["Oxygen_Level"].between(88, 92)),
-    (df["Oxygen_Level"] > 92)
-]
-
-choices = ["High", "Medium", "Low"]
-
-df["Risk_Level"] = np.select(conditions, choices, default="Low")
-
-df["Urgency_Score"] = (
-    (100 - df["Oxygen_Level"]) +
-    (df["Heart_Rate"] / 2) +
-    (df["Chest_Pain"] * 20)
-)
-
-# -----------------------------
-# ENCODING
-# -----------------------------
-encoder = LabelEncoder()
-df["Risk_Encoded"] = encoder.fit_transform(df["Risk_Level"])
-
-# -----------------------------
-# MODEL TRAINING
-# -----------------------------
-X = df.drop(["Risk_Level", "Risk_Encoded", "Urgency_Score"], axis=1)
-y_class = df["Risk_Encoded"]
-y_reg = df["Urgency_Score"]
-
-X_train, X_test, y_train, y_test = train_test_split(
-    X, y_class, test_size=0.2, random_state=42
-)
-
-risk_model = RandomForestClassifier(n_estimators=200, random_state=42)
-risk_model.fit(X_train, y_train)
-
-urgency_model = RandomForestRegressor(n_estimators=200, random_state=42)
-urgency_model.fit(X_train, y_reg.loc[X_train.index])
-
-# -----------------------------
-# USER INPUT
-# -----------------------------
-st.subheader("🧍 Enter Patient Details")
-
-age = st.slider("Age", 1, 90)
-heart_rate = st.slider("Heart Rate", 50, 150)
-bp = st.slider("Systolic BP", 90, 180)
-temp = st.slider("Temperature (°F)", 96.0, 104.0)
-oxygen = st.slider("Oxygen Level (%)", 80, 100)
-chest_pain = st.selectbox("Chest Pain", [0, 1])
-breath = st.selectbox("Shortness of Breath", [0, 1])
-diabetes = st.selectbox("Diabetes", [0, 1])
-hyper = st.selectbox("Hypertension", [0, 1])
-
-# -----------------------------
-# PREDICTION
-# -----------------------------
-if st.button("Predict Risk"):
-    patient = pd.DataFrame([{
-        "Age": age,
-        "Heart_Rate": heart_rate,
-        "BP_Systolic": bp,
-        "Temperature": temp,
-        "Oxygen_Level": oxygen,
-        "Chest_Pain": chest_pain,
-        "Shortness_Breath": breath,
-        "Diabetes": diabetes,
-        "Hypertension": hyper
-    }])
-
-    risk_pred = risk_model.predict(patient)
-    urgency_pred = urgency_model.predict(patient)
-
-    risk_label = encoder.inverse_transform(risk_pred)[0]
-
-    st.subheader("🩺 Prediction Result")
-    st.write("**Risk Level:**", risk_label)
-    st.write("**Urgency Score:**", int(urgency_pred[0]))
-
-    if risk_label == "High":
-        st.error("🚨 Immediate Emergency Attention Required")
-    elif risk_label == "Medium":
-        st.warning("⚠ Monitor & Re-evaluate")
-    else:
-        st.success("✅ Routine Checkup")
+model, encoder, feature_names, holdout_accuracy = train_demo()
+st.caption(f'Toy synthetic-data holdout accuracy: {holdout_accuracy:.1%} — this measures reproduction of the generated rule only.')
+st.subheader('Explore the synthetic model')
+with st.form('demo_input'):
+    age = st.slider('Age', 1, 90, 35)
+    heart_rate = st.slider('Heart rate (bpm)', 50, 150, 80)
+    bp = st.slider('Systolic blood pressure (mmHg)', 90, 180, 120)
+    temp = st.slider('Temperature (°F)', 96.0, 104.0, 98.6)
+    oxygen = st.slider('Oxygen saturation (%)', 80, 100, 97)
+    chest_pain = st.selectbox('Chest pain present (synthetic feature)', [0, 1])
+    breath = st.selectbox('Shortness of breath present (synthetic feature)', [0, 1])
+    diabetes = st.selectbox('Diabetes (synthetic feature)', [0, 1])
+    hyper = st.selectbox('Hypertension (synthetic feature)', [0, 1])
+    submitted = st.form_submit_button('Run toy classification')
+if submitted:
+    patient = pd.DataFrame([[age, heart_rate, bp, temp, oxygen, chest_pain, breath, diabetes, hyper]], columns=feature_names)
+    predicted = encoder.inverse_transform(model.predict(patient))[0]
+    st.info(f'Synthetic label predicted: {predicted}')
+    st.write('This output only demonstrates a classifier trained on artificial labels. It has no clinical meaning.')
+    st.write('For real symptoms or urgent concerns, contact a qualified healthcare professional or local emergency services.')
