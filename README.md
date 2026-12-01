@@ -1,24 +1,35 @@
 # Synthetic Vital-Sign Classification Demo
 
-A one-file Streamlit teaching project that demonstrates a scikit-learn classification workflow using randomly generated vital-sign-like features and deliberately simplified synthetic labels.
+A Streamlit and scikit-learn teaching project that demonstrates a tabular classification workflow using generated vital-sign-like features and artificial labels. It is a machine-learning exercise, not a real medical triage product.
 
-## What is implemented
-- Generates a reproducible artificial dataset in memory.
-- Creates labels using a simple rule over synthetic oxygen-saturation and heart-rate values.
-- Trains a Random Forest classifier and reports holdout accuracy on that generated rule.
-- Lets a user explore how feature values affect the toy classifier output.
+## Project overview
+The app creates 600 reproducible synthetic records with age, heart rate, blood pressure, temperature, oxygen saturation and binary indicators. A Random Forest classifier learns deliberately simplified labels derived from oxygen and heart-rate rules.
 
-## Run
+## Workflow
+1. Generate artificial records with a fixed random seed.
+2. Create Low, Medium and High labels using explicit synthetic rules.
+3. Encode labels and create a stratified train/test split.
+4. Train a class-balanced Random Forest.
+5. Display holdout accuracy for reproduction of the artificial rule.
+6. Let users explore the predicted synthetic label for chosen inputs.
+
+## Run locally
 ```bash
-pip install -r requirements.txt
+git clone https://github.com/sharau09/Smart-Medical-Triage-System.git
+cd Smart-Medical-Triage-System
+python -m venv .venv
+```
+Activate the environment, then:
+```bash
+pip install streamlit numpy pandas scikit-learn
 streamlit run medical_triage_app.py
 ```
 
-## Safety and limitations
-This is **not** a medical triage system, diagnostic tool, patient-prioritization system, or clinical decision-support product. The data are randomly generated and the labels are artificial. Holdout accuracy only measures how well the model reproduces the synthetic rule; it says nothing about clinical safety or medical validity. Never use the output to make decisions about a real person. For urgent symptoms, contact local emergency services or a qualified healthcare professional.
+## Tech
+Python · Streamlit · NumPy · Pandas · scikit-learn · Random Forest
 
-## Stack
-Python · NumPy · Pandas · scikit-learn · Streamlit
+## Safety and limitations
+**Never use this project to assess, prioritize, diagnose or make decisions about a real patient.** The data and labels are synthetic and deliberately simplified. Accuracy measures reproduction of an artificial rule only; it is not clinical performance. The output is not a medical urgency score. For real symptoms or urgent concerns, contact a qualified healthcare professional or local emergency services.
 
 ## Author
 **Sharau Jagtap** · [GitHub](https://github.com/sharau09)
